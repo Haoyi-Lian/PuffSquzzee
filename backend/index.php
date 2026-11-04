@@ -17,6 +17,7 @@ $routes = [
     '/api/voice/synthesize' => __DIR__ . '/api/voice_synthesize.php',
     '/api/voice/clone' => __DIR__ . '/api/voice_clone.php',
     '/api/voice/profile' => __DIR__ . '/api/voice_profile.php',
+    '/api/voice/profiles' => __DIR__ . '/api/voice_profiles.php',
     '/api/password/change' => __DIR__ . '/api/password_change.php',
     '/api/logout' => __DIR__ . '/api/logout.php',
     '/api/user-data' => __DIR__ . '/api/user_data.php',

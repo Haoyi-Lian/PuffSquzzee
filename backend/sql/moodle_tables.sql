@@ -44,6 +44,27 @@ CREATE TABLE IF NOT EXISTS `puffsqueeze_voice_profiles` (
   CONSTRAINT `fk_ps_voice_profile_user` FOREIGN KEY (`user_id`) REFERENCES `puffsqueeze_users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Private reference samples prepared for the official XiaoZhi console flow.
+-- Kept separate from puffsqueeze_voice_profiles, which stores the optional
+-- ElevenLabs provider voice used inside this web application.
+CREATE TABLE IF NOT EXISTS `puffsqueeze_xiaozhi_voice_samples` (
+  `id` CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `user_id` BIGINT UNSIGNED NOT NULL,
+  `name` VARCHAR(80) NOT NULL,
+  `reference_text` TEXT NOT NULL,
+  `language` ENUM('en','zh') NOT NULL,
+  `audio_wav` MEDIUMBLOB NOT NULL,
+  `duration_seconds` DECIMAL(6,2) NOT NULL,
+  `state` ENUM('sample_ready','user_confirmed') NOT NULL DEFAULT 'sample_ready',
+  `official_voice_name` VARCHAR(80) NOT NULL DEFAULT '',
+  `consent_at` DATETIME NOT NULL,
+  `created_at` DATETIME NOT NULL,
+  `updated_at` DATETIME NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_xiaozhi_voice_owner` (`user_id`, `created_at`),
+  CONSTRAINT `fk_ps_xiaozhi_voice_user` FOREIGN KEY (`user_id`) REFERENCES `puffsqueeze_users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `puffsqueeze_device_events` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `user_id` BIGINT UNSIGNED NOT NULL,

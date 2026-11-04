@@ -8,6 +8,7 @@ export function useVoiceRecording() {
   const [seconds, setSeconds] = useState(0);
   const [transcript, setTranscript] = useState('');
   const [originalUrl, setOriginalUrl] = useState('');
+  const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [recordingId, setRecordingId] = useState(0);
   const [notice, setNotice] = useState('');
   const phaseRef = useRef<RecordingPhase>('idle');
@@ -80,7 +81,7 @@ export function useVoiceRecording() {
         urlRef.current = audio.size ? URL.createObjectURL(audio) : '';
         setOriginalUrl(urlRef.current);
         if (audio.size < 100 || audio.size > 2 * 1024 * 1024) { setNotice('recording_failed'); changePhase('idle'); return; }
-        audioRef.current = audio; languageRef.current = lang;
+        audioRef.current = audio; setAudioBlob(audio); languageRef.current = lang;
         await recognize(audio, lang, epoch);
       };
       recorder.onerror = () => {
@@ -89,7 +90,7 @@ export function useVoiceRecording() {
         setNotice('recording_failed'); changePhase('idle');
       };
       setTranscript(''); setRecordingId(0); setSeconds(0);
-      audioRef.current = null; languageRef.current = lang;
+      audioRef.current = null; setAudioBlob(null); languageRef.current = lang;
       if (urlRef.current) URL.revokeObjectURL(urlRef.current);
       urlRef.current = ''; setOriginalUrl('');
       recorder.start(); changePhase('recording');
@@ -107,11 +108,27 @@ export function useVoiceRecording() {
     }
   };
 
+  const importAudio = async (audio: Blob, lang: string, shouldRecognize = true) => {
+    if (phaseRef.current !== 'idle') return;
+    const epoch = ++epochRef.current;
+    requestRef.current?.abort();
+    releaseMicrophone();
+    if (urlRef.current) URL.revokeObjectURL(urlRef.current);
+    urlRef.current = audio.size ? URL.createObjectURL(audio) : '';
+    audioRef.current = audio; setAudioBlob(audio); languageRef.current = lang;
+    setOriginalUrl(urlRef.current); setTranscript(''); setRecordingId(0); setSeconds(0); setNotice('');
+    if (audio.size < 100 || audio.size > 8 * 1024 * 1024) {
+      setNotice('recording_failed');
+      return;
+    }
+    if (shouldRecognize && audio.size <= 2 * 1024 * 1024) await recognize(audio, lang, epoch);
+  };
+
   const clear = () => {
     if (phaseRef.current !== 'idle') return;
     epochRef.current++;
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
-    urlRef.current = ''; audioRef.current = null; setOriginalUrl(''); setTranscript(''); setRecordingId(0); setSeconds(0); setNotice('');
+    urlRef.current = ''; audioRef.current = null; setAudioBlob(null); setOriginalUrl(''); setTranscript(''); setRecordingId(0); setSeconds(0); setNotice('');
   };
 
   useEffect(() => () => {
@@ -124,5 +141,5 @@ export function useVoiceRecording() {
     if (urlRef.current) URL.revokeObjectURL(urlRef.current);
   }, []);
 
-  return { phase, seconds, transcript, setTranscript, originalUrl, recordingId, notice, start, finish, retry, clear };
+  return { phase, seconds, transcript, setTranscript, originalUrl, audioBlob, recordingId, notice, start, finish, retry, importAudio, clear };
 }

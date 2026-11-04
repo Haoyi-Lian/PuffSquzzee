@@ -11,6 +11,16 @@ export type VoiceProfile = {
   created_at: string;
   updated_at: string;
 };
+export type XiaoZhiVoiceSample = {
+  id: string;
+  name: string;
+  reference_text: string;
+  language: 'en' | 'zh';
+  duration_seconds: string | number;
+  state: 'sample_ready' | 'user_confirmed';
+  official_voice_name: string;
+  created_at: string;
+};
 export class VoiceServiceError extends Error {
   constructor(public code: string, public status = 0) { super(code); }
 }
@@ -88,6 +98,66 @@ export async function deleteVoiceClone(): Promise<void> {
   const response = await apiFetch(`${API_BASE}/api/voice/profile`, { method: 'DELETE' });
   const json = await response.json().catch(() => null);
   if (!response.ok || !json?.success) throw new VoiceServiceError(json?.code ?? 'voice_unavailable');
+}
+
+export async function loadXiaoZhiVoiceSamples(signal?: AbortSignal): Promise<XiaoZhiVoiceSample[]> {
+  const response = await apiFetch(`${API_BASE}/api/voice/profiles`, { signal, cache: 'no-store' });
+  const json = await response.json().catch(() => null);
+  if (!response.ok || !json?.success || !Array.isArray(json.data?.profiles)) {
+    throw new VoiceServiceError(json?.code ?? 'profile_unavailable', response.status);
+  }
+  return json.data.profiles as XiaoZhiVoiceSample[];
+}
+
+export async function createXiaoZhiVoiceSample(input: {
+  audio: Blob;
+  name: string;
+  referenceText: string;
+  language: 'en' | 'zh';
+  consent: boolean;
+  signal?: AbortSignal;
+}): Promise<void> {
+  const form = new FormData();
+  const extension = input.audio.type.includes('mp4') ? 'm4a' : input.audio.type.includes('ogg') ? 'ogg'
+    : input.audio.type.includes('wav') ? 'wav' : 'webm';
+  form.append('action', 'create');
+  form.append('audio', input.audio, `xiaozhi-sample.${extension}`);
+  form.append('name', input.name);
+  form.append('reference_text', input.referenceText);
+  form.append('language', input.language);
+  form.append('consent', input.consent ? '1' : '0');
+  const response = await apiFetch(`${API_BASE}/api/voice/profiles`, {
+    method: 'POST', body: form, signal: input.signal, cache: 'no-store',
+  });
+  const json = await response.json().catch(() => null);
+  if (!response.ok || !json?.success) throw new VoiceServiceError(json?.code ?? 'profile_unavailable', response.status);
+}
+
+export async function downloadXiaoZhiVoiceSample(id: string): Promise<Blob> {
+  const response = await apiFetch(`${API_BASE}/api/voice/profiles?audio=1&id=${encodeURIComponent(id)}`, { cache: 'no-store' });
+  if (!response.ok) {
+    const json = await response.json().catch(() => null);
+    throw new VoiceServiceError(json?.code ?? 'profile_unavailable', response.status);
+  }
+  const audio = await response.blob();
+  if (audio.type !== 'audio/wav' || audio.size < 100) throw new VoiceServiceError('profile_unavailable');
+  return audio;
+}
+
+async function updateXiaoZhiVoiceSample(body: Record<string, string>): Promise<void> {
+  const response = await apiFetch(`${API_BASE}/api/voice/profiles`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const json = await response.json().catch(() => null);
+  if (!response.ok || !json?.success) throw new VoiceServiceError(json?.code ?? 'profile_unavailable', response.status);
+}
+
+export async function deleteXiaoZhiVoiceSample(id: string): Promise<void> {
+  await updateXiaoZhiVoiceSample({ action: 'delete', id });
+}
+
+export async function confirmXiaoZhiVoiceSetup(id: string, officialVoiceName: string): Promise<void> {
+  await updateXiaoZhiVoiceSample({ action: 'confirm_official_setup', id, official_voice_name: officialVoiceName });
 }
 
 export async function playConfiguredVoice(text: string, purpose: 'ai' | 'interaction', signal?: AbortSignal): Promise<HTMLAudioElement | null> {

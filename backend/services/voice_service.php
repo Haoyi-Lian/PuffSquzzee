@@ -43,7 +43,8 @@ function runVoiceWorker(string $worker, array $payload, int $userId, string $kin
         // Do not expose worker logs or private filesystem paths to the client.
         if ($status['exitcode'] !== 0) {
             $detail = is_file($errors) ? trim((string)file_get_contents($errors)) : '';
-            $known = ['audio_decode_failed', 'model_load_failed', 'asr_dependency_error'];
+            $known = ['audio_decode_failed', 'model_load_failed', 'asr_dependency_error',
+                'sample_too_short', 'sample_too_long', 'sample_too_quiet'];
             $code = in_array($detail, $known, true) ? $detail : 'voice_unavailable';
             error_log('Voice worker failed: ' . $kind . ' (' . $code . ')');
             return ['error' => $code];
