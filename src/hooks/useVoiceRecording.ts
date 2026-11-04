@@ -34,7 +34,8 @@ export function useVoiceRecording() {
 
   const recognize = async (audio: Blob, lang: string, epoch: number) => {
     const controller = new AbortController(); requestRef.current = controller;
-    const deadline = setTimeout(() => controller.abort(), 40000);
+    // Render free instances may cold-start before Whisper loads on CPU.
+    const deadline = setTimeout(() => controller.abort(), 90000);
     changePhase('finishing'); setNotice('');
     try {
       const result = await transcribeRecording(audio, lang, controller.signal);

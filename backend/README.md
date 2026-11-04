@@ -17,6 +17,10 @@ Except `/api/health`, `/api/login` and `/api/register`, requests require `Author
    - `GEMINI_API_KEY`
    - `ALLOWED_ORIGIN` (frontend URL)
 
+Voice transcription uses the Whisper model bundled in the Render Docker image.
+`GEMINI_API_KEY` is still used for AI chat/report features and as an optional
+transcription fallback; it is not required for normal Whisper recognition.
+
 ## 2) Create MySQL tables
 
 Run:

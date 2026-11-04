@@ -95,7 +95,7 @@ export default function VoiceStudio({ language }: { language: AppLanguage }) {
     transcription_timeout: t('Recognition timed out. Keep this recording and try recognition again.', '识别请求超时，录音已保留，请点击重新识别。'),
     network_unavailable: t('The recording could not reach the server. Check the connection, then retry recognition.', '录音没有成功发送到服务器，请检查网络后重新识别。'),
     login_required: t('Your login expired. Sign in again before retrying recognition.', '登录状态已失效，请重新登录后再识别。'),
-    transcription_not_configured: t('The server transcription key is not configured.', '服务器尚未配置语音识别密钥。'),
+    transcription_not_configured: t('The server Whisper model is not configured.', '服务器尚未配置 Whisper 语音识别模型。'),
     recording_storage_unavailable: t('The words may have been recognized, but the recording could not be saved to the cloud database.', '语音可能已识别，但录音无法保存到云数据库。'),
     no_transcript: t('No words were recognized. Record again or type what you said below.', '没有识别到文字，可以重新录音或在下方填写你说的话。'),
     recording_failed: t('Recording failed. Check your microphone and try again.', '录音未成功，请检查麦克风后重试。'),

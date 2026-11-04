@@ -29,7 +29,7 @@ if ($mimeType === '') {
 try {
     $audio = file_get_contents($upload['tmp_name']);
     if (!is_string($audio) || $audio === '') throw new RuntimeException('transcription_unavailable');
-    $text = geminiTranscribeAudio($audio, $mimeType, $language);
+    $text = transcribeAudio($upload['tmp_name'], $audio, $mimeType, $language, $userId);
     $recordingId = saveVoiceRecording(db(), $userId, $audio, $mimeType, $language, $text);
     // PHP removes the upload temp file; the authenticated copy is now stored in TiDB.
     jsonResponse(['success' => true, 'data' => ['text' => $text, 'recording_id' => $recordingId]]);

@@ -2,24 +2,27 @@
 
 The Home page records up to 30 seconds through `MediaRecorder`. The authenticated
 `/api/voice/transcribe` endpoint validates the browser audio and sends it inline
-to Gemini through the PHP backend. After recognition succeeds, the recording and
+to a private Whisper worker in the PHP container. After recognition succeeds, the recording and
 transcript are saved in TiDB under the authenticated account. The user can
 correct the returned transcript, choose a voice, and then request
 `/api/voice/synthesize` to get a downloadable MP3.
 
-## Cloud transcription
+## Whisper transcription on Render
 
-Render only needs the existing PHP container and these environment variables:
+The Docker image includes `faster-whisper` and the multilingual tiny model. No
+external transcription key is required. These defaults are baked into the image:
 
 ```dotenv
-GEMINI_API_KEY=your_valid_server_side_key
-GEMINI_TRANSCRIBE_MODEL=gemini-3.8-flash
-GEMINI_TRANSCRIBE_FALLBACK_MODEL=gemini-3.6-flash
+TRANSCRIPTION_PROVIDER=whisper
+VOICE_PYTHON=/usr/bin/python3
+VOICE_WHISPER_MODEL=/opt/whisper/tiny
+VOICE_WORKER_TIMEOUT_SECONDS=70
 ```
 
-The same Gemini key may be used by the chat, report and suggestion endpoints.
-The model name is configurable so it can be changed in Render without a code
-deployment. The current request is limited to a 2 MB inline audio payload.
+The default `TRANSCRIPTION_FALLBACK=none` keeps recognition inside the backend
+container. Setting it to `gemini` enables the existing Gemini recognizer as an
+optional fallback when `GEMINI_API_KEY` is configured. Chat, report and
+suggestion endpoints still use Gemini independently.
 
 Supported browser containers are WebM/Opus, OGG, M4A/MP4 audio and WAV. The
 server determines the MIME type from the file signature instead of trusting the
@@ -43,7 +46,7 @@ VOICE_PYTHON=E:/path/to/project/.voice-venv/Scripts/python.exe
 ```
 
 The Render Docker image installs this worker and sets `VOICE_PYTHON`. Speech
-recognition itself still runs through Gemini and does not use Python.
+recognition and neural synthesis both run through isolated Python workers.
 
 Personal voice cloning is optional and uses ElevenLabs Instant Voice Cloning.
 Keep `ELEVENLABS_API_KEY` only in Render and optionally set
@@ -62,7 +65,8 @@ ID and the separate AI/interaction voice choices in
   size and SHA-256 checksum.
 - Duplicate retries from the same user and audio bytes update the existing row
   instead of storing another binary copy.
-- The recording is sent to Gemini and retained in TiDB, both disclosed in the UI.
+- The recording is processed by Whisper inside the backend container and retained in TiDB.
+- When the optional Gemini fallback is enabled, audio is sent to Gemini only if Whisper fails.
 - Returned text is limited to 600 characters and can be edited before synthesis.
 - Saved generated clips are account documents, limited to three clips and about
   1.8 MB of JSON.
@@ -70,5 +74,5 @@ ID and the separate AI/interaction voice choices in
 - Voice cloning should use a clear 10–30 second sample and must never be used on
   another person's voice without their permission.
 
-Official Gemini audio documentation:
-https://ai.google.dev/gemini-api/docs/audio
+Faster Whisper project:
+https://github.com/SYSTRAN/faster-whisper

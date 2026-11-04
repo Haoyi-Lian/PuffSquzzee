@@ -72,9 +72,10 @@ deployment and review schema changes before applying them.
 ## Voice and hardware
 
 The ordinary web, account, AI, care and synchronization APIs run in the PHP
-container. Short browser recordings are transcribed through Gemini using the
-same server-side `GEMINI_API_KEY`; successful recordings and transcripts are
-stored in TiDB. The Docker image includes the small Python worker used by the two
+container. Short browser recordings are transcribed locally by the bundled
+Whisper model; successful recordings and transcripts are stored in TiDB. Gemini
+is only an optional recognition fallback and still powers the AI features. The
+Docker image includes the small Python worker used by the two
 preset voices. Personal voice cloning and cloned speech use ElevenLabs only when
 `ELEVENLABS_API_KEY` is configured. The local M5 bridge is not started on Vercel or Render. Browser
 Bluetooth/USB features remain client-side.

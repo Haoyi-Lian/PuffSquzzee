@@ -5,7 +5,8 @@ require_once __DIR__ . '/../bootstrap.php';
 /** Run a server-chosen worker; private input never enters a shell. */
 function runVoiceWorker(string $worker, array $payload, int $userId, string $kind): array
 {
-    set_time_limit(45);
+    $timeout = max(15, min(90, (int)envValue('VOICE_WORKER_TIMEOUT_SECONDS', '70')));
+    set_time_limit($timeout + 5);
     $python = envValue('VOICE_PYTHON');
     if (!$python || !is_file($python) || !is_callable('proc_open')) return ['error' => 'voice_not_configured'];
     $output = tempnam(sys_get_temp_dir(), 'ps-voice-');
@@ -19,14 +20,20 @@ function runVoiceWorker(string $worker, array $payload, int $userId, string $kin
         $last = (int)stream_get_contents($lock);
         if (time() - $last < 3) return ['error' => 'voice_busy'];
         ftruncate($lock, 0); rewind($lock); fwrite($lock, (string)time());
+        $script = __DIR__ . '/../scripts/' . $worker;
+        if (!is_file($script)) return ['error' => 'voice_not_configured'];
+        // Only server-selected executable/script paths enter the command. Private
+        // audio/text stays in JSON on stdin. A string command keeps Moodle's
+        // older Windows PHP compatible; escapeshellarg protects both paths.
+        $command = escapeshellarg($python) . ' ' . escapeshellarg($script);
         $pipes = [];
-        $process = proc_open([$python, __DIR__ . '/../scripts/' . $worker], [
+        $process = proc_open($command, [
             0 => ['pipe', 'r'], 1 => ['file', $output, 'wb'], 2 => ['file', $errors, 'wb'],
         ], $pipes, null, null, ['bypass_shell' => true]);
         if (!is_resource($process)) throw new RuntimeException('Voice process unavailable');
         fwrite($pipes[0], json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         fclose($pipes[0]);
-        $deadline = microtime(true) + 40;
+        $deadline = microtime(true) + $timeout;
         do {
             $status = proc_get_status($process);
             if (!$status['running']) break;
@@ -34,7 +41,13 @@ function runVoiceWorker(string $worker, array $payload, int $userId, string $kin
         } while (microtime(true) < $deadline);
         if ($status['running']) { proc_terminate($process); return ['error' => 'voice_timeout']; }
         // Do not expose worker logs or private filesystem paths to the client.
-        if ($status['exitcode'] !== 0) { error_log('Voice worker failed: ' . $kind); return ['error' => 'voice_unavailable']; }
+        if ($status['exitcode'] !== 0) {
+            $detail = is_file($errors) ? trim((string)file_get_contents($errors)) : '';
+            $known = ['audio_decode_failed', 'model_load_failed', 'asr_dependency_error'];
+            $code = in_array($detail, $known, true) ? $detail : 'voice_unavailable';
+            error_log('Voice worker failed: ' . $kind . ' (' . $code . ')');
+            return ['error' => $code];
+        }
         if (filesize($output) > 1024 * 1024) return ['error' => 'voice_unavailable'];
         $data = file_get_contents($output);
         return $data === false || $data === '' ? ['error' => 'voice_unavailable'] : ['data' => $data];
