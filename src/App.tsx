@@ -5,6 +5,7 @@ import HomeScreen from './screens/HomeScreen';
 import AISpaceScreen from './screens/AISpaceScreen';
 import ConnectScreen from './screens/ConnectScreen';
 import GameScreen from './screens/GameScreen';
+import PlushShopScreen from './screens/PlushShopScreen';
 import PuffZenScreen from './screens/PuffZenScreen';
 import AviatorScreen from './screens/AviatorScreen';
 import FishingScreen from './screens/FishingScreen';
@@ -28,6 +29,7 @@ const LANG_KEY = 'puffsqueeze_language';
 function isValidScreen(value: string | null): value is Screen {
   return value === 'auth'
     || value === 'home'
+    || value === 'shop'
     || value === 'ai-space'
     || value === 'connect'
     || value === 'game'
@@ -137,6 +139,7 @@ export default function App() {
           {currentScreen === 'auth' && <AuthScreen onLogin={handleLogin} language={language} />}
           {currentScreen === 'home' && <HomeScreen onNavigate={setCurrentScreen} onLogout={handleLogout} language={language} />}
           {currentScreen === 'game' && <GameScreen onNavigate={setCurrentScreen} language={language} />}
+          {currentScreen === 'shop' && <PlushShopScreen userId={userId} language={language} />}
           {currentScreen === 'puff-zen' && <PuffZenScreen onBack={() => setCurrentScreen('game')} language={language} />}
           {currentScreen === 'aviator' && <AviatorScreen onBack={() => setCurrentScreen('game')} language={language} />}
           {currentScreen === 'fishing' && <FishingScreen onBack={() => setCurrentScreen('game')} language={language} />}
@@ -150,7 +153,7 @@ export default function App() {
         </motion.main>
       </AnimatePresence>
 
-      {currentScreen !== 'auth' && currentScreen !== 'home' && (
+      {currentScreen !== 'auth' && currentScreen !== 'home' && currentScreen !== 'shop' && (
         <FloatingCompanion language={language} bottomSpace={currentScreen === 'fishing' ? 165 : hasBottomNav ? 104 : 20} />
       )}
 
