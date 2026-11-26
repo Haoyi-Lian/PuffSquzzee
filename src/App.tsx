@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import AuthScreen from './screens/AuthScreen';
 import HomeScreen from './screens/HomeScreen';
@@ -58,6 +58,7 @@ export default function App() {
     return loggedIn ? 'home' : 'auth';
   });
   const userId = currentScreen === 'auth' ? 0 : getCurrentUserId();
+  const isShop = currentScreen === 'shop';
   const [readyUser, setReadyUser] = useState(0);
   const [syncRevision, setSyncRevision] = useState(0);
   useEffect(() => {
@@ -100,6 +101,10 @@ export default function App() {
     localStorage.setItem(LANG_KEY, language);
   }, [language]);
 
+  useLayoutEffect(() => {
+    if (isShop) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [isShop]);
+
   const handleLogin = () => {
     setCurrentScreen('home');
   };
@@ -118,7 +123,7 @@ export default function App() {
     && currentScreen !== 'stress-questionnaire'
     && currentScreen !== 'treehole-poetry';
 
-  if (userId > 0 && readyUser !== userId) return <div className="min-h-screen grid place-items-center bg-background text-primary text-sm" role="status">{language === 'zh' ? '正在读取你的记录……' : 'Loading your saved records…'}</div>;
+  if (!isShop && userId > 0 && readyUser !== userId) return <div className="min-h-screen grid place-items-center bg-background text-primary text-sm" role="status">{language === 'zh' ? '正在读取你的记录……' : 'Loading your saved records…'}</div>;
 
   return (
     <GameControllerProvider key={userId} userId={userId}>
@@ -127,7 +132,12 @@ export default function App() {
       <div className="fixed inset-0 z-0 pointer-events-none atmosphere-bg" />
       {userId > 0 && <AccountSyncStatus language={language} />}
       
-      <AnimatePresence mode="wait">
+      {isShop ? (
+        <main className="relative z-10 flex-grow">
+          <PlushShopScreen userId={userId} language={language} />
+        </main>
+      ) : (
+      <AnimatePresence mode="wait" initial={false}>
         <motion.main
           key={currentScreen}
           initial={{ opacity: 0, x: 8 }}
@@ -139,7 +149,6 @@ export default function App() {
           {currentScreen === 'auth' && <AuthScreen onLogin={handleLogin} language={language} />}
           {currentScreen === 'home' && <HomeScreen onNavigate={setCurrentScreen} onLogout={handleLogout} language={language} />}
           {currentScreen === 'game' && <GameScreen onNavigate={setCurrentScreen} language={language} />}
-          {currentScreen === 'shop' && <PlushShopScreen userId={userId} language={language} />}
           {currentScreen === 'puff-zen' && <PuffZenScreen onBack={() => setCurrentScreen('game')} language={language} />}
           {currentScreen === 'aviator' && <AviatorScreen onBack={() => setCurrentScreen('game')} language={language} />}
           {currentScreen === 'fishing' && <FishingScreen onBack={() => setCurrentScreen('game')} language={language} />}
@@ -152,6 +161,7 @@ export default function App() {
           {currentScreen === 'treehole-poetry' && <TreeholePoetryScreen onBack={() => setCurrentScreen('game')} language={language} />}
         </motion.main>
       </AnimatePresence>
+      )}
 
       {currentScreen !== 'auth' && currentScreen !== 'home' && currentScreen !== 'shop' && (
         <FloatingCompanion language={language} bottomSpace={currentScreen === 'fishing' ? 165 : hasBottomNav ? 104 : 20} />

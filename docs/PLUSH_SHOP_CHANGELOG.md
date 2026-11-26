@@ -1,23 +1,27 @@
-# 玩偶商城迭代日志
+# Plush Shop Changelog
 
-## 2026-11-26 首次版本
+## 2026-11-26 Shop Visibility Fix
 
-登录 PuffSqueeze 后，点击底部导航的「商城」进入。页面根据屏幕宽度显示 2 至 5 列商品，支持分类筛选和按价格排序。点开商品可查看图片、简介和价格，再加入购物车。
+The shop renders immediately when selected or restored after a refresh. It opens at the top of the catalog and can display products while account records sync in the background.
 
-| 商品 | 定价 |
+## 2026-11-26 Initial Release
+
+After signing in to PuffSqueeze, select **Shop** in the bottom navigation. The catalog displays two to five columns depending on screen width and supports category filtering and price sorting. Open a product to view its photo, description, and price, then add it to your cart.
+
+| Product | Price |
 | --- | ---: |
-| 南瓜水豚 | ¥88 |
-| 奶龙 | ¥99 |
-| 哆啦 A 梦 | ¥99 |
-| 小鸟船长 | ¥65 |
-| 奶油垂耳狗 | ¥88 |
+| Pumpkin Capybara | ¥88 |
+| Nailong | ¥99 |
+| Doraemon | ¥99 |
+| Captain Bird | ¥65 |
+| Cream Spaniel | ¥88 |
 
-前三款使用本次提供的照片，后两款使用 PuffSqueeze 现有伙伴素材。
+The first three products use supplied photos. Captain Bird and Cream Spaniel use existing PuffSqueeze companion artwork.
 
-购物车支持增减数量、移除商品和查看合计。数据按账号保存在当前浏览器，刷新后保留。本期范围到购物车，支持中英文界面。部署时更新前端即可。
+The cart supports quantity changes, item removal, and subtotal calculation. Cart data is stored per account in the current browser and persists after a refresh. This release covers browsing and cart management and supports English and Chinese interfaces. Deployment requires only a frontend update.
 
-### 验证记录
+### Verification
 
-- 本地浏览器确认五张商品卡片显示正常，切换「经典角色」时只显示哆啦 A 梦。
-- 打开南瓜水豚详情，将 ¥88 的玩偶加入购物车。数量增至 2 时，合计为 ¥176，刷新后仍显示 2 件。
-- TypeScript 检查与 Vite 生产构建通过。
+- Verified that all five product cards render in the local browser and that the **Classic characters** filter displays only Doraemon.
+- Opened the Pumpkin Capybara details and added the ¥88 plush to the cart. Increasing the quantity to two updated the subtotal to ¥176, and refreshing preserved both items.
+- The TypeScript check and Vite production build passed.
